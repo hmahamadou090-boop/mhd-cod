@@ -62,8 +62,12 @@ export function createApp({ cfg, shopify, sheets, fetchImpl = globalThis.fetch, 
     if (req.query.check === "shopify") {
       // Diagnostic sans secret : dit seulement si Shopify répond et pourquoi pas.
       try {
-        const d = await shopify.gql("{ shop { name currencyCode } }");
-        out.shopify = { ok: true, shop: d.shop?.name, currency: d.shop?.currencyCode };
+        const d = await shopify.gql("{ shop { name currencyCode } currentAppInstallation { accessScopes { handle } } }");
+        out.shopify = { ok: true, shop: d.shop?.name, currency: d.shop?.currencyCode, scopes: (d.currentAppInstallation?.accessScopes || []).map((x) => x.handle) };
+        if (req.query.variant) {
+          try { const v = await shopify.getVariant(`gid://shopify/ProductVariant/${String(req.query.variant).replace(/\D/g, "")}`); out.variant = v ? { ok: true, price: v.price, status: v.product.status } : { ok: false, reason: "introuvable" }; }
+          catch (e) { out.variant = { ok: false, reason: e.message, details: e.details ? JSON.stringify(e.details).slice(0, 300) : undefined }; }
+        }
       } catch (e) {
         out.shopify = { ok: false, reason: e.message, details: e.details ? JSON.stringify(e.details).slice(0, 300) : undefined };
       }
@@ -172,7 +176,7 @@ export function createApp({ cfg, shopify, sheets, fetchImpl = globalThis.fetch, 
       });
     } catch (e) {
       log.error("Commande COD :", e.message, e.details ? JSON.stringify(e.details) : "");
-      return res.status(502).json({ ok: false, code: "SERVER", message: "La commande n'a pas pu être enregistrée. Réessayez ou écrivez-nous sur WhatsApp." });
+      return res.status(502).json({ ok: false, code: "SERVER", reason: e.message, message: "La commande n'a pas pu être enregistrée. Réessayez ou écrivez-nous sur WhatsApp." });
     }
   });
 
