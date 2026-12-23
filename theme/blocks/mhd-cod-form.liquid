@@ -1,0 +1,135 @@
+{%- liquid
+  assign product = closest.product
+  assign current = product.selected_or_first_available_variant
+  assign packs = product.metafields.mhd.cod_packs.value
+  assign max_qty = block.settings.max_quantity | default: 3
+-%}
+{%- if product -%}
+<div
+  class="mhd-cod"
+  data-mhd-cod
+  data-api="{{ block.settings.api_url | strip | escape }}"
+  data-mode="{{ block.settings.display_mode }}"
+  data-max="{{ max_qty }}"
+  data-pixel="{{ block.settings.meta_pixel_id | strip | escape }}"
+  data-product-title="{{ product.title | escape }}"
+  {{ block.shopify_attributes }}
+>
+  <script type="application/json" data-mhd-cod-variants>
+    [{%- for v in product.variants -%}{"id":{{ v.id }},"title":{{ v.title | json }},"price":{{ v.price | divided_by: 100.0 | round }},"available":{{ v.available | json }}}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%}]
+  </script>
+  <script type="application/json" data-mhd-cod-packs>{%- if packs -%}{{ packs | json }}{%- else -%}[]{%- endif -%}</script>
+
+  {%- if block.settings.display_mode == 'modal' -%}
+    <button type="button" class="mhd-cod__open button" data-mhd-cod-open>{{ block.settings.open_label }}</button>
+    <p class="mhd-cod__reassure">{{ block.settings.reassurance }}</p>
+  {%- endif -%}
+
+  <div
+    class="mhd-cod__shell"
+    data-mhd-cod-shell
+    {% if block.settings.display_mode == 'modal' %}hidden role="dialog" aria-modal="true" aria-labelledby="mhd-cod-title-{{ block.id }}"{% endif %}
+  >
+    <div class="mhd-cod__panel">
+      {%- if block.settings.display_mode == 'modal' -%}
+        <button type="button" class="mhd-cod__close" data-mhd-cod-close aria-label="Fermer">&times;</button>
+      {%- endif -%}
+
+      <form class="mhd-cod__form" data-mhd-cod-form novalidate>
+        <p class="mhd-cod__title" id="mhd-cod-title-{{ block.id }}">{{ block.settings.heading }}</p>
+        <p class="mhd-cod__sub">{{ block.settings.subheading }}</p>
+
+        <input type="hidden" name="variantId" value="{{ current.id }}">
+
+        <fieldset class="mhd-cod__packs" data-mhd-cod-packs-list>
+          <legend class="mhd-cod__label">Quantité</legend>
+        </fieldset>
+
+        <label class="mhd-cod__field">
+          <span class="mhd-cod__label">Nom complet</span>
+          <input name="name" type="text" autocomplete="name" required minlength="3" maxlength="80" placeholder="Ex. Aïchatou Moussa">
+          <span class="mhd-cod__err" data-err="name"></span>
+        </label>
+
+        <label class="mhd-cod__field">
+          <span class="mhd-cod__label">Téléphone</span>
+          <span class="mhd-cod__phone">
+            <span class="mhd-cod__prefix">+227</span>
+            <input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="16" placeholder="90 12 34 56">
+          </span>
+          <span class="mhd-cod__err" data-err="phone"></span>
+        </label>
+
+        <label class="mhd-cod__field">
+          <span class="mhd-cod__label">Quartier / repère précis</span>
+          <input name="address" type="text" autocomplete="street-address" required maxlength="160" placeholder="Ex. Koira Kano, derrière la mosquée verte">
+          <span class="mhd-cod__err" data-err="address"></span>
+        </label>
+
+        <label class="mhd-cod__hp" aria-hidden="true">Site web<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+
+        <div class="mhd-cod__total">
+          <span>Total à payer à la livraison</span>
+          <strong data-mhd-cod-total>—</strong>
+        </div>
+
+        <button type="submit" class="mhd-cod__submit button" data-mhd-cod-submit>
+          <span data-label>{{ block.settings.submit_label }}</span>
+        </button>
+        <p class="mhd-cod__reassure">{{ block.settings.reassurance }}</p>
+        <p class="mhd-cod__alert" data-mhd-cod-alert role="alert" hidden></p>
+      </form>
+
+      <div class="mhd-cod__done" data-mhd-cod-done hidden tabindex="-1">
+        <div class="mhd-cod__check" aria-hidden="true">✓</div>
+        <p class="mhd-cod__title">Merci, votre commande est enregistrée !</p>
+        <p class="mhd-cod__sub">Commande <strong data-done-name></strong></p>
+        <ul class="mhd-cod__recap">
+          <li><span>Produit</span><strong data-done-product></strong></li>
+          <li><span>Quantité</span><strong data-done-qty></strong></li>
+          <li><span>Total à la livraison</span><strong data-done-total></strong></li>
+        </ul>
+        <p class="mhd-cod__sub">{{ block.settings.success_text }}</p>
+        <a class="mhd-cod__wa button" data-done-wa href="#" target="_blank" rel="noopener" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
+          Confirmer ma commande sur WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{{ 'mhd-cod-form.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'mhd-cod-form.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+
+{% schema %}
+{
+  "name": "Formulaire COD MHD",
+  "tag": null,
+  "settings": [
+    { "type": "header", "content": "Connexion" },
+    { "type": "text", "id": "api_url", "label": "Adresse du serveur de commande", "info": "Ex. https://mhd-cod.vercel.app/api/cod-order (aucune clé secrète ici)" },
+    {
+      "type": "select",
+      "id": "display_mode",
+      "label": "Affichage",
+      "default": "inline",
+      "options": [
+        { "value": "inline", "label": "Sous le bouton (formulaire visible)" },
+        { "value": "modal", "label": "Fenêtre (bouton qui ouvre le formulaire)" }
+      ]
+    },
+    { "type": "range", "id": "max_quantity", "label": "Quantité maximum proposée", "min": 1, "max": 5, "step": 1, "default": 3 },
+    { "type": "text", "id": "meta_pixel_id", "label": "ID du Pixel Meta (facultatif)", "info": "Seulement si le Pixel n'est pas déjà installé sur la boutique" },
+    { "type": "header", "content": "Textes" },
+    { "type": "text", "id": "heading", "label": "Titre", "default": "Commandez maintenant, payez à la livraison" },
+    { "type": "text", "id": "subheading", "label": "Sous-titre", "default": "Remplissez ce formulaire : nous vous appelons pour confirmer." },
+    { "type": "text", "id": "open_label", "label": "Bouton d'ouverture (mode fenêtre)", "default": "Commander – Paiement à la livraison" },
+    { "type": "text", "id": "submit_label", "label": "Bouton de commande", "default": "Je commande – Paiement à la livraison" },
+    { "type": "text", "id": "reassurance", "label": "Phrase de confiance", "default": "Livraison gratuite à Niamey · Paiement à la livraison" },
+    { "type": "text", "id": "success_text", "label": "Texte après commande", "default": "Nous vous appelons très vite pour confirmer la livraison. Pour aller plus vite, confirmez sur WhatsApp :" }
+  ],
+  "presets": [{ "name": "Formulaire COD MHD" }]
+}
+{% endschema %}
