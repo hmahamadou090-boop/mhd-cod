@@ -176,7 +176,7 @@ export function createApp({ cfg, shopify, sheets, fetchImpl = globalThis.fetch, 
       });
     } catch (e) {
       log.error("Commande COD :", e.message, e.details ? JSON.stringify(e.details) : "");
-      return res.status(502).json({ ok: false, code: "SERVER", reason: e.message, message: "La commande n'a pas pu être enregistrée. Réessayez ou écrivez-nous sur WhatsApp." });
+      return res.status(502).json({ ok: false, code: "SERVER", reason: e.message, details: e.details ? JSON.stringify(e.details).slice(0, 400) : undefined, message: "La commande n'a pas pu être enregistrée. Réessayez ou écrivez-nous sur WhatsApp." });
     }
   });
 
