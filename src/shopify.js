@@ -16,7 +16,11 @@ export function createShopifyClient(cfg, fetchImpl = globalThis.fetch) {
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams({ grant_type: "client_credentials", client_id: cfg.clientId, client_secret: cfg.clientSecret }),
     });
-    if (!res.ok) throw new ShopifyError(`Échec d'obtention du jeton Shopify (${res.status})`);
+    if (!res.ok) {
+      const t = await res.text().catch(() => "");
+      const err = (t.match(/"error(?:_description)?"\s*:\s*"([^"]{0,200})"/) || [])[1] || "";
+      throw new ShopifyError(`Échec d'obtention du jeton Shopify (${res.status}) ${err}`.trim());
+    }
     const j = await res.json();
     cached = { token: j.access_token, exp: Date.now() + Math.max(60, (j.expires_in || 3600) - 120) * 1000 };
     return cached.token;

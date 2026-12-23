@@ -213,7 +213,7 @@ test("client Shopify : jeton client_credentials + orderCreate bien formé", asyn
   const reqs = [];
   const fetchImpl = async (url, opts) => {
     reqs.push({ url, opts });
-    if (url.endsWith("/admin/oauth/access_token")) return { ok: true, json: async () => ({ access_token: "tok", expires_in: 86399 }) };
+    if (url.endsWith("/admin/oauth/access_token")) return { ok: true, text: async () => "", json: async () => ({ access_token: "tok", expires_in: 86399 }) };
     const body = JSON.parse(opts.body);
     if (body.query.includes("orderCreate")) return { ok: true, json: async () => ({ data: { orderCreate: { order: { id: "gid://shopify/Order/5", name: "#1005", legacyResourceId: "5" }, userErrors: [] } } }) };
     return { ok: true, json: async () => ({ data: {} }) };

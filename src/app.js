@@ -57,7 +57,19 @@ export function createApp({ cfg, shopify, sheets, fetchImpl = globalThis.fetch, 
     maxAge: 600,
   });
 
-  app.get("/api/health", (_req, res) => res.json({ ok: true, sheets: sheets.enabled }));
+  app.get("/api/health", async (req, res) => {
+    const out = { ok: true, sheets: sheets.enabled };
+    if (req.query.check === "shopify") {
+      // Diagnostic sans secret : dit seulement si Shopify répond et pourquoi pas.
+      try {
+        const d = await shopify.gql("{ shop { name currencyCode } }");
+        out.shopify = { ok: true, shop: d.shop?.name, currency: d.shop?.currencyCode };
+      } catch (e) {
+        out.shopify = { ok: false, reason: e.message, details: e.details ? JSON.stringify(e.details).slice(0, 300) : undefined };
+      }
+    }
+    res.json(out);
+  });
 
   const limiter = rateLimit({
     windowMs: cfg.rateLimitWindowMin * 60000,
