@@ -260,3 +260,15 @@ test("client Google Sheets : JWT signé et ajout de ligne", async () => {
   assert.deepEqual(JSON.parse(reqs[1].opts.body).values, [["a", "b"]]);
   assert.equal(createSheetsClient(loadConfig({}), fetchImpl).enabled, false);
 });
+
+test("client Google Sheets : script web (Apps Script)", async () => {
+  const reqs = [];
+  const fetchImpl = async (url, opts) => { reqs.push({ url, opts }); return { ok: true, text: async () => '{"ok":true}' }; };
+  const s = createSheetsClient(loadConfig({ GOOGLE_SHEETS_WEBHOOK_URL: "https://script.google.com/macros/s/X/exec", GOOGLE_SHEETS_WEBHOOK_TOKEN: "tok123" }), fetchImpl);
+  assert.equal(s.enabled, true);
+  await s.appendRow(["a", 2]);
+  assert.equal(reqs[0].url, "https://script.google.com/macros/s/X/exec");
+  assert.deepEqual(JSON.parse(reqs[0].opts.body), { token: "tok123", values: ["a", 2] });
+  const bad = createSheetsClient(loadConfig({ GOOGLE_SHEETS_WEBHOOK_URL: "https://x" }), async () => ({ ok: true, text: async () => '{"ok":false}' }));
+  await assert.rejects(() => bad.appendRow(["a"]));
+});

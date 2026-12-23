@@ -24,6 +24,8 @@ export function loadConfig(env = process.env) {
     sheetId: env.GOOGLE_SHEET_ID || "",
     sheetRange: env.GOOGLE_SHEET_RANGE || "Commandes!A:I",
     googleServiceAccount: env.GOOGLE_SERVICE_ACCOUNT_JSON || "",
+    sheetsWebhookUrl: env.GOOGLE_SHEETS_WEBHOOK_URL || "",
+    sheetsWebhookToken: env.GOOGLE_SHEETS_WEBHOOK_TOKEN || "",
     metaPixelId: env.META_PIXEL_ID || "",
     metaCapiToken: env.META_CAPI_TOKEN || "",
     metaTestEventCode: env.META_TEST_EVENT_CODE || "",

@@ -14,7 +14,26 @@ export function parseServiceAccount(raw) {
   return { email: sa.client_email, key: sa.private_key.replace(/\\n/g, "\n") };
 }
 
+// Méthode simple : un script Google Apps Script publié en "application web" reçoit la ligne.
+function createWebhookClient(cfg, fetchImpl) {
+  return {
+    enabled: true,
+    async appendRow(values) {
+      const res = await fetchImpl(cfg.sheetsWebhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ token: cfg.sheetsWebhookToken, values }),
+        redirect: "follow",
+      });
+      const txt = await res.text().catch(() => "");
+      if (!res.ok || !/"ok"\s*:\s*true/.test(txt)) throw new Error(`Script Google Sheets en échec (${res.status}) ${txt.slice(0, 120)}`);
+      return { ok: true };
+    },
+  };
+}
+
 export function createSheetsClient(cfg, fetchImpl = globalThis.fetch) {
+  if (cfg.sheetsWebhookUrl) return createWebhookClient(cfg, fetchImpl);
   const sa = cfg.googleServiceAccount ? parseServiceAccount(cfg.googleServiceAccount) : null;
   const enabled = Boolean(sa && cfg.sheetId);
   let cached = null;
